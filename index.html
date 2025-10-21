@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Absensi Manual - GitHub Pages</title>
+<meta name="description" content="Absensi manual sederhana berbasis web untuk GitHub Pages">
+
+<style>
+  :root { --accent:#0ea5a4; --muted:#6b7280; }
+  body {
+    font-family: Inter, system-ui, sans-serif;
+    background: #f9fafb;
+    color: #0f172a;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: var(--accent);
+    color: white;
+    padding: 20px;
+    text-align: center;
+  }
+  main {
+    max-width: 600px;
+    margin: 30px auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    padding: 20px;
+  }
+  h2 { margin-top: 0; }
+  label { display: block; margin-top: 12px; color: var(--muted); }
+  input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-top: 6px;
+  }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 14px;
+  }
+  button:hover { opacity: 0.9; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+  }
+  th, td {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+  }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Absensi Manual</h1>
+    <p class="muted">Versi sederhana untuk GitHub Pages</p>
+  </header>
+
+  <main>
+    <h2>Form Absensi</h2>
+    <label>Nama:</label>
+    <input id="name" placeholder="Masukkan nama">
+
+    <label>Keterangan / Kelas (opsional):</label>
+    <input id="note" placeholder="Misal: Kelas 10A, Guru, dsb.">
+
+    <button id="submit">Hadir</button>
+
+    <h3>Daftar Hadir</h3>
+    <table id="table">
+      <thead>
+        <tr><th>#</th><th>Nama</th><th>Keterangan</th><th>Waktu Hadir</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <button id="export">Unduh CSV</button>
+    <button id="clear" style="background:#dc2626">Hapus Semua</button>
+  </main>
+
+  <script>
+    const LS_KEY = "absensi_manual_v1";
+
+    function loadData() {
+      return JSON.parse(localStorage.getItem(LS_KEY) || "[]");
+    }
+
+    function saveData(data) {
+      localStorage.setItem(LS_KEY, JSON.stringify(data));
+    }
+
+    function renderTable() {
+      const tbody = document.querySelector("#table tbody");
+      tbody.innerHTML = "";
+      const data = loadData();
+      data.forEach((row, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${row.name}</td>
+          <td>${row.note}</td>
+          <td>${new Date(row.time).toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("submit").addEventListener("click", () => {
+      const name = document.getElementById("name").value.trim();
+      const note = document.getElementById("note").value.trim();
+      if (!name) return alert("Nama tidak boleh kosong!");
+      const data = loadData();
+      data.push({ name, note, time: new Date().toISOString() });
+      saveData(data);
+      renderTable();
+      document.getElementById("name").value = "";
+      document.getElementById("note").value = "";
+    });
+
+    document.getElementById("export").addEventListener("click", () => {
+      const data = loadData();
+      if (!data.length) return alert("Belum ada data absensi!");
+      const csv = [
+        ["No", "Nama", "Keterangan", "Waktu Hadir"],
+        ...data.map((r, i) => [i+1, r.name, r.note, new Date(r.time).toLocaleString()])
+      ].map(r => r.join(",")).join("\\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "absensi.csv";
+      a.click();
+    });
+
+    document.getElementById("clear").addEventListener("click", () => {
+      if (confirm("Yakin hapus semua data absensi?")) {
+        localStorage.removeItem(LS_KEY);
+        renderTable();
+      }
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
